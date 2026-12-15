@@ -34,6 +34,15 @@ button:disabled{opacity:.45;cursor:default}
 .gbar{width:min(100%,280px);height:16px;border:2px solid var(--paper);border-radius:10px 8px 12px 6px;overflow:hidden;background:#ffffff14}
 .gbar i{display:block;height:100%;width:0;background:repeating-linear-gradient(-45deg,var(--glow) 0 6px,#f7c23e 6px 9px);transition:width .8s}
 .gnext{margin:0!important;font-size:15px!important;opacity:.85}
+.farb{min-height:36px;font-size:15px;padding:0 14px;margin-top:4px;background:#24345c;color:var(--paper);border-color:var(--paper)}
+.farb[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.slot,.ent{transition:height .45s ease}
+body.far .slot,body.far .ent{height:var(--farh,120px)}
+body.far .w{pointer-events:none}
+body.far .slot,body.far .ent{cursor:zoom-in}
+body.far .w.mine::after{display:none}
+body.far .w.mine{outline:2px solid var(--paper);outline-offset:1px}
+body.far .tip{display:none}
 #aur{position:fixed;left:0;top:0;width:100%;height:60vh;z-index:0;pointer-events:none;animation:aur 7s ease-in-out infinite alternate}
 @keyframes aur{from{opacity:.55}to{opacity:.95}}
 #fw{position:fixed;left:0;top:0;width:100%;height:65vh;z-index:0;pointer-events:none}
@@ -44,11 +53,11 @@ button:disabled{opacity:.45;cursor:default}
 .ent{position:relative;flex:none;height:min(100%,500px);aspect-ratio:200/420}
 .ent canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:600px){.ent{height:min(100%,470px)}}
-#moon{position:fixed;top:clamp(80px,14vh,130px);right:7vw;width:clamp(70px,10vw,120px);height:auto;z-index:0;pointer-events:none}
+#moon{position:fixed;top:clamp(80px,22vh,190px);right:7vw;width:clamp(70px,10vw,120px);height:auto;z-index:0;pointer-events:none}
 </style>
 <header class="hd">
   <div><h1>모두의 겨울 마을</h1><p>내년의 소원을 적으면 마을 창문 하나에 불이 켜져요</p></div>
-  <div class="goal"><p class="cnt"><b id="cnt">0</b>개의 창문이 밝혀졌어요</p><div class="gbar" aria-hidden="true"><i id="gfill"></i></div><p class="gnext" id="gnext"></p></div>
+  <div class="goal"><p class="cnt"><b id="cnt">0</b>개의 창문이 밝혀졌어요</p><div class="gbar" aria-hidden="true"><i id="gfill"></i></div><p class="gnext" id="gnext"></p><button type="button" class="farb" id="farB" aria-pressed="false">마을 전체 보기</button></div>
 </header>
 <canvas id="aur" aria-hidden="true" hidden></canvas>
 <canvas id="fw" aria-hidden="true" hidden></canvas>
@@ -257,11 +266,11 @@ function gBase(i){let g=0;for(let k=0;k<i;k++)g+=winCount(k);return g}
 const io=new IntersectionObserver(es=>{for(const e of es){const i=+e.target.dataset.i;e.target._vis=e.isIntersecting;if(e.isIntersecting&&st.dirty.has(i))render(i)}},{root:$('#vill'),rootMargin:'0px 500px'});
 function addSlotEl(i){const L=layout(i),d=document.createElement('div');d.className='slot';d.dataset.i=i;const c=mk(SW*K,SH*K);d.appendChild(c);const base=gBase(i);
   L.win.forEach((wd,k)=>{const b=document.createElement('button');b.type='button';b.className='w';b.dataset.g=base+k;b.style.left=wd.x/SW*100+'%';b.style.top=wd.y/SH*100+'%';b.style.width=wd.w/SW*100+'%';b.style.height=wd.h/SH*100+'%';if(wd.round)b.style.borderRadius='50%';b.addEventListener('click',()=>openWin(base+k));d.appendChild(b)});
-  $('#row').appendChild(d);st.els[i]=d;st.dirty.add(i);io.observe(d)}
+  d.addEventListener('click',()=>{if(document.body.classList.contains('far'))zoomIn(d)});$('#row').appendChild(d);st.els[i]=d;st.dirty.add(i);io.observe(d)}
 function render(i){const L=layout(i),base=gBase(i),lit=L.win.map((_,k)=>st.bySlot.get(base+k));drawSlot(st.els[i].querySelector('canvas'),i,lit);st.dirty.delete(i);
   st.els[i].querySelectorAll('.w').forEach((b,k)=>{const w=lit[k];b.classList.toggle('on',!!w);b.classList.toggle('mine',!!w&&st.mine.has(w.id));b.setAttribute('aria-label',w?`${w.name||'익명의 이웃'}의 소원 읽기`:'빈 창문, 눌러서 소원 적기')})}
 function refresh(newIds){st.bySlot=new Map(st.wishes.map(w=>[w.slot,w]));ensureSlots();const touched=new Set();for(const w of st.wishes)if(!newIds||newIds.has(w.id))touched.add(slotOf[w.slot]?.[0]);
-  if(!newIds)st.els.forEach((_,i)=>touched.add(i));for(const i of touched){if(i===undefined)continue;st.dirty.add(i);if(st.els[i]._vis)render(i)}$('#cnt').textContent=st.wishes.length.toLocaleString('ko-KR');applyStage(!!newIds);ticker(newIds)}
+  if(!newIds)st.els.forEach((_,i)=>touched.add(i));for(const i of touched){if(i===undefined)continue;st.dirty.add(i);if(st.els[i]._vis)render(i)}$('#cnt').textContent=st.wishes.length.toLocaleString('ko-KR');applyStage(!!newIds);ticker(newIds);if(document.body.classList.contains('far'))farH()}
 
 /* ---------- milestones ---------- */
 const STAGES=[[30,'광장 트리에 불이 켜져요','광장 트리에 불이 켜졌어요!'],[100,'마을 입구에 큰 눈사람이 생겨요','마을 입구에 큰 눈사람이 생겼어요!'],[200,'하늘에 오로라가 떠요','하늘에 오로라가 떴어요!'],[365,'불꽃놀이가 터져요','불꽃놀이가 시작됐어요!']];
@@ -275,7 +284,7 @@ function applyStage(celebrate){const n=lightCount(),s=curStage(),prev=shownStage
   $('#aur').hidden=s<3;if(s>=3)drawAurora();fireworks(s>=4);
   if(celebrate&&prev>=0&&s>prev){const t=STAGES[s-1];$('#banT').textContent=t[2];$('#banS').textContent=s===4?'내년 365일, 하루에 하나씩 불빛이 모였어요':`모두가 함께 ${t[0]}개의 불을 켰어요`;const b=$('#banner');b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(applyStage.t);applyStage.t=setTimeout(()=>b.hidden=true,4700)}}
 let entEl=null;
-function drawEnt(){if(!entEl){entEl=document.createElement('div');entEl.className='ent';entEl.appendChild(mk(200*K,SH*K));$('#row').prepend(entEl)}const c=entEl.firstChild,x=c.getContext('2d');x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,200,SH);seed=606;
+function drawEnt(){if(!entEl){entEl=document.createElement('div');entEl.className='ent';entEl.appendChild(mk(200*K,SH*K));entEl.addEventListener('click',()=>{if(document.body.classList.contains('far'))zoomIn(entEl)});$('#row').prepend(entEl)}const c=entEl.firstChild,x=c.getContext('2d');x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,200,SH);seed=606;
   const top=[[-6,GR-8],[60,GR-12],[130,GR-6],[206,GR-8]];fill(x,top.concat([[206,SH+4],[-6,SH+4]]),SNOW);line(x,top,'#9fb0c4',1.3);
   shape(x,rectPts(34,GR-120,42,GR,2,.5),CR.brown,1.3);shape(x,rectPts(6,GR-150,112,GR-98,4,1),'#c98a52',1.6);fill(x,rectPts(4,GR-156,114,GR-148,3,.6),SNOW,{gap:1.6,w:1.6});
   x.fillStyle=PEN;x.textAlign='center';x.font='15px "Bagel Fat One"';x.fillText('모두의',59,GR-130);x.fillText('겨울 마을',59,GR-113);x.font='11px Jua';x.fillText(`주민 ${lightCount().toLocaleString('ko-KR')}명`,59,GR-102+0);
@@ -351,7 +360,7 @@ $('#shX').addEventListener('click',()=>$('#share').hidden=true);
 
 /* ---------- navigation ---------- */
 const vill=$('#vill');
-function goTo(g,flash){const s=slotOf[g];if(!s)return;const el=st.els[s[0]];vill.scrollTo({left:el.offsetLeft-(vill.clientWidth-el.clientWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(flash){const b=el.querySelector(`.w[data-g="${g}"]`);if(b){b.classList.remove('new');void b.offsetWidth;b.classList.add('new')}}}
+function goTo(g,flash){const s=slotOf[g];if(!s)return;const el=st.els[s[0]];if(document.body.classList.contains('far')){zoomIn(el);if(flash)setTimeout(()=>goTo(g,true),520);return}vill.scrollTo({left:el.offsetLeft-(vill.clientWidth-el.clientWidth)/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(flash){const b=el.querySelector(`.w[data-g="${g}"]`);if(b){b.classList.remove('new');void b.offsetWidth;b.classList.add('new')}}}
 $('#toL').addEventListener('click',()=>vill.scrollBy({left:-vill.clientWidth*.8,behavior:'smooth'}));
 $('#toR').addEventListener('click',()=>vill.scrollBy({left:vill.clientWidth*.8,behavior:'smooth'}));
 $('#write').addEventListener('click',()=>openSheet());
@@ -384,6 +393,13 @@ function saveMine(){try{localStorage.setItem('village-mine',JSON.stringify([...s
 function loadMine(){try{for(const id of JSON.parse(localStorage.getItem('village-mine')||'[]'))st.mine.add(id)}catch(e){}}
 let mineIdx=0;
 $('#mineB').addEventListener('click',()=>{const mine=st.wishes.filter(w=>st.mine.has(w.id)).sort((a,b)=>a.slot-b.slot);if(!mine.length)return;const w=mine[mineIdx++%mine.length];goTo(w.slot,true)});
+
+/* ---------- whole-village view ---------- */
+function farH(){const units=st.els.length*260/420+200/420;const h=Math.max(90,Math.min(vill.clientHeight-8,vill.clientWidth/units));document.documentElement.style.setProperty('--farh',h+'px')}
+function setFar(on){clearTip();document.body.classList.toggle('far',on);$('#farB').setAttribute('aria-pressed',on);$('#farB').textContent=on?'가까이 보기':'마을 전체 보기';if(on){farH();setTimeout(()=>vill.scrollTo({left:0}),470);toast('집을 누르면 가까이 볼 수 있어요')}}
+function zoomIn(el){setFar(false);setTimeout(()=>vill.scrollTo({left:el.offsetLeft-(vill.clientWidth-el.clientWidth)/2}),470)}
+$('#farB').addEventListener('click',()=>setFar(!document.body.classList.contains('far')));
+addEventListener('resize',()=>{if(document.body.classList.contains('far'))farH()});
 
 /* ---------- first visit guide ---------- */
 function seen(){try{return localStorage.getItem('village-seen')==='1'}catch(e){return false}}
