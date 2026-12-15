@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:default}
 <body>
 
 <style>
-.hd{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;gap:8px 20px;flex-wrap:wrap;padding:18px max(4vw,16px) 6px}
+.hd{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-start;gap:8px 20px;flex-wrap:wrap;padding:18px max(4vw,16px) 6px}
 .hd h1{font-size:clamp(32px,7vw,52px);color:var(--paper)}
 .hd p{margin:4px 0 0;font-size:17px;opacity:.9}
 .cnt{font-size:18px}
@@ -63,7 +63,13 @@ body.far .tip{display:none}
 #aur{position:fixed;left:0;top:0;width:100%;height:60vh;z-index:0;pointer-events:none;animation:aur 7s ease-in-out infinite alternate}
 @keyframes aur{from{opacity:.55}to{opacity:.95}}
 #fw{position:fixed;left:0;top:0;width:100%;height:65vh;z-index:0;pointer-events:none}
-.nyp{margin:0!important;background:var(--red);color:#fff;border:2px solid var(--paper);border-radius:14px 10px 16px 8px;padding:2px 12px;font-size:16px!important;font-variant-numeric:tabular-nums}
+.nyc{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.cal{width:66px;flex:none;background:var(--paper);color:var(--ink);border:2.5px solid var(--ink);border-radius:10px 8px 12px 6px;text-align:center;overflow:hidden;box-shadow:0 3px 0 #0003;transform:rotate(-3deg)}
+.cal i{display:block;height:11px;background:var(--red);border-bottom:2px solid var(--ink)}
+.cal b{display:block;font-family:"Bagel Fat One",Jua,sans-serif;font-weight:400;font-size:22px;line-height:1.15;padding-top:3px}
+.cal small{display:block;font-size:12px;color:var(--soft);padding-bottom:3px}
+.nyp{margin:0!important;font-size:16px!important;line-height:1.35;font-variant-numeric:tabular-nums;text-align:right}
+.nyp em{font-style:normal;color:var(--glow)}
 #cd{position:fixed;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;font-family:"Bagel Fat One",Jua,sans-serif;font-size:min(42vw,52vh);color:var(--paper);-webkit-text-stroke:6px var(--ink);text-shadow:0 10px 0 #2a262455;line-height:1}
 #cd.cdpop{animation:cdp .9s ease-out}
 @keyframes cdp{0%{transform:scale(1.5);opacity:.35}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.85}}
@@ -82,11 +88,11 @@ body.ny .w:nth-child(odd){animation-delay:.5s}
 .ent{position:relative;flex:none;height:min(100%,500px);aspect-ratio:200/420}
 .ent canvas{position:absolute;inset:0;width:100%;height:100%}
 @media (max-width:600px){.ent{height:min(100%,470px)}}
-#moon{position:fixed;top:clamp(80px,22vh,190px);right:7vw;width:clamp(70px,10vw,120px);height:auto;z-index:0;pointer-events:none}
+#moon{position:fixed;top:clamp(80px,31vh,270px);right:7vw;width:clamp(70px,10vw,120px);height:auto;z-index:0;pointer-events:none}
 </style>
 <header class="hd">
   <div><h1>모두의 겨울 마을</h1><p>내년의 소원을 적으면 마을 창문 하나에 불이 켜져요</p></div>
-  <div class="goal"><p class="nyp" id="nyp" hidden></p><p class="cnt"><b id="cnt">0</b>개의 창문이 밝혀졌어요</p><div class="gbar" aria-hidden="true"><i id="gfill"></i></div><p class="gnext" id="gnext"></p><button type="button" class="farb" id="farB" aria-pressed="false">마을 전체 보기</button></div>
+  <div class="goal"><div class="nyc" id="nyc" hidden><div class="cal" aria-hidden="true"><i></i><b id="calD"></b><small id="calT"></small></div><p class="nyp" id="nyp"></p></div><p class="cnt"><b id="cnt">0</b>개의 창문이 밝혀졌어요</p><div class="gbar" aria-hidden="true"><i id="gfill"></i></div><p class="gnext" id="gnext"></p><button type="button" class="farb" id="farB" aria-pressed="false">마을 전체 보기</button></div>
 </header>
 <canvas id="aur" aria-hidden="true" hidden></canvas>
 <canvas id="fw" aria-hidden="true" hidden></canvas>
@@ -453,8 +459,11 @@ addEventListener('resize',()=>{if(document.body.classList.contains('far'))farH()
 const NY=new Date(2027,0,1,0,0,0).getTime();let tOff=0,nyOn=false,nyDone=false,lastCd=0;
 const now=()=>Date.now()+tOff,p2=n=>String(n).padStart(2,'0');
 function nyStart(){if(nyOn)return;nyOn=true;nyDone=true;document.body.classList.add('ny');$('#ny').hidden=false;fireworks(true);setTimeout(()=>{$('#ny').hidden=true},14000);setTimeout(()=>{document.body.classList.remove('ny');nyOn=false;fireworks(curStage()>=4)},tOff?40000:300000)}
-function nyTick(){const d=NY-now(),pill=$('#nyp');
-  if(d>0&&d<=864e5){const t=Math.ceil(d/1000);pill.hidden=false;pill.textContent=`2027년까지 ${p2(t/3600|0)}:${p2((t%3600)/60|0)}:${p2(t%60)}`}else if(d<=0&&d>-864e5){pill.hidden=false;pill.textContent='2027년 첫날이에요'}else pill.hidden=true;
+function nyTick(){const n=now(),d=NY-n,box=$('#nyc'),dt=new Date(n),day0=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()).getTime(),days=Math.round((NY-day0)/864e5);
+  if(d>-864e5){box.hidden=false;$('#calT').textContent=`${dt.getMonth()+1}월 ${dt.getDate()}일`;const pill=$('#nyp');pill.textContent='';
+    if(d>0){$('#calD').textContent='D-'+days;const t=Math.ceil(d/1000),dd=Math.floor(t/86400),r=t%86400,clock=`${p2(r/3600|0)}:${p2((r%3600)/60|0)}:${p2(r%60)}`;pill.append('2027년 새해까지',document.createElement('br'));const em=document.createElement('em');em.textContent=dd?`${dd}일 ${clock}`:clock;pill.append(em,' 남았어요')}
+    else{$('#calD').textContent='D-day';pill.textContent='2027년 첫날이에요'}}
+  else box.hidden=true;
   const cd=$('#cd');if(d>0&&d<=10000){const n=Math.ceil(d/1000);cd.hidden=false;if(n!==lastCd){lastCd=n;cd.textContent=n;cd.classList.remove('cdpop');void cd.offsetWidth;cd.classList.add('cdpop')}}else if(!cd.hidden){cd.hidden=true;lastCd=0}
   if(d<=0&&d>-300000&&!nyDone)nyStart()}
 function nyTest(){tOff=NY-Date.now()-12000;nyDone=false;nyOn=false;document.body.classList.remove('ny');$('#ny').hidden=true;nyTick();toast('자정 12초 전으로 시계를 맞췄어요')}
