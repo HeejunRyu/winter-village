@@ -78,6 +78,8 @@ button:disabled{opacity:.45;cursor:default}
 .demo{margin:0;font-size:14px;color:var(--soft);text-align:center}
 .tick{width:calc(100% + 2*max(4vw,16px));margin:-10px calc(-1*max(4vw,16px)) 4px;display:flex;align-items:center;gap:8px;background:#24345c;border-bottom:3px solid var(--ink);padding:6px 10px;color:var(--paper)}
 .rand{flex:none;min-height:34px;font-size:15px;padding:0 12px;background:var(--yel);color:var(--ink)}
+.mineb{background:var(--paper)}
+.w.mine::after{content:"내 창문";position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:10px 8px 12px 6px;font-size:12px;line-height:1;padding:4px 7px;white-space:nowrap;pointer-events:none}
 .mq{flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .track{display:flex;width:max-content;animation:mq var(--dur,40s) linear infinite}
 .mq:hover .track,.mq:focus-within .track{animation-play-state:paused}
@@ -91,7 +93,7 @@ button:disabled{opacity:.45;cursor:default}
 .pvs button{min-height:34px;padding:0 10px;font-size:14px;border-width:1.5px}
 </style>
 <nav class="bar">
-  <div class="tick" id="tick" hidden><button type="button" class="rand" id="rand">아무 창문 열기</button><div class="mq" id="mq" aria-label="최근에 켜진 소원"><div class="track" id="track"></div></div></div>
+  <div class="tick" id="tick" hidden><button type="button" class="rand" id="rand">아무 창문 열기</button><button type="button" class="rand mineb" id="mineB" hidden>내 창문</button><div class="mq" id="mq" aria-label="최근에 켜진 소원"><div class="track" id="track"></div></div></div>
   <div><button class="arr" id="toL" type="button" aria-label="마을 왼쪽으로">◀</button><button class="pri" id="write" type="button">소원 적고 불 켜기</button><button class="arr" id="toR" type="button" aria-label="마을 오른쪽으로">▶</button><button class="arr" id="help" type="button" aria-label="마을 안내 다시 보기">?</button></div>
   <p class="demo" id="demo" hidden>미리보기 화면이에요. 예시 소원이 들어 있고, 내가 쓴 소원은 이 기기에만 저장돼요.</p>
   <div class="pvs" id="pvs" hidden><span>장면 미리보기</span><button type="button" data-n="-1">지금</button><button type="button" data-n="50">50</button><button type="button" data-n="150">150</button><button type="button" data-n="300">300</button><button type="button" data-n="500">500</button></div>
@@ -257,7 +259,7 @@ function addSlotEl(i){const L=layout(i),d=document.createElement('div');d.classN
   L.win.forEach((wd,k)=>{const b=document.createElement('button');b.type='button';b.className='w';b.dataset.g=base+k;b.style.left=wd.x/SW*100+'%';b.style.top=wd.y/SH*100+'%';b.style.width=wd.w/SW*100+'%';b.style.height=wd.h/SH*100+'%';if(wd.round)b.style.borderRadius='50%';b.addEventListener('click',()=>openWin(base+k));d.appendChild(b)});
   $('#row').appendChild(d);st.els[i]=d;st.dirty.add(i);io.observe(d)}
 function render(i){const L=layout(i),base=gBase(i),lit=L.win.map((_,k)=>st.bySlot.get(base+k));drawSlot(st.els[i].querySelector('canvas'),i,lit);st.dirty.delete(i);
-  st.els[i].querySelectorAll('.w').forEach((b,k)=>{const w=lit[k];b.classList.toggle('on',!!w);b.setAttribute('aria-label',w?`${w.name||'익명의 이웃'}의 소원 읽기`:'빈 창문, 눌러서 소원 적기')})}
+  st.els[i].querySelectorAll('.w').forEach((b,k)=>{const w=lit[k];b.classList.toggle('on',!!w);b.classList.toggle('mine',!!w&&st.mine.has(w.id));b.setAttribute('aria-label',w?`${w.name||'익명의 이웃'}의 소원 읽기`:'빈 창문, 눌러서 소원 적기')})}
 function refresh(newIds){st.bySlot=new Map(st.wishes.map(w=>[w.slot,w]));ensureSlots();const touched=new Set();for(const w of st.wishes)if(!newIds||newIds.has(w.id))touched.add(slotOf[w.slot]?.[0]);
   if(!newIds)st.els.forEach((_,i)=>touched.add(i));for(const i of touched){if(i===undefined)continue;st.dirty.add(i);if(st.els[i]._vis)render(i)}$('#cnt').textContent=st.wishes.length.toLocaleString('ko-KR');applyStage(!!newIds);ticker(newIds)}
 
@@ -321,13 +323,13 @@ $('#cancel').addEventListener('click',closeSheet);
 function cool(){try{const t=+localStorage.getItem('village-last')||0;return Math.max(0,Math.ceil((t+30000-Date.now())/1000))}catch(e){return 0}}
 $('#form').addEventListener('submit',async e=>{e.preventDefault();const text=$('#wish').value.trim(),name=$('#nick').value.trim();const bad=check(text)||(name&&BAD.some(b=>norm(name).includes(b))?'이름도 고운 말로 적어 주세요.':'')||(name&&CONTACT(name)?'이름에는 연락처를 적을 수 없어요.':'');if(bad){$('#err').textContent=bad;return}
   $('#go').disabled=true;try{if(st.bySlot.has(form.slot))form.slot=firstEmpty();const row=await store.add({slot:form.slot,text,name:name.slice(0,8),color:form.color,deco:form.deco});try{localStorage.setItem('village-last',Date.now())}catch(_){}
-    st.mine.add(row.id);if(!st.wishes.some(w=>w.id===row.id))st.wishes.push(row);refresh(new Set([row.id]));closeSheet();$('#wish').value='';$('#wc').textContent='0 / 40';goTo(row.slot,true);toast('창문에 불이 켜졌어요!')}
+    st.mine.add(row.id);saveMine();if(!st.wishes.some(w=>w.id===row.id))st.wishes.push(row);refresh(new Set([row.id]));closeSheet();$('#wish').value='';$('#wc').textContent='0 / 40';goTo(row.slot,true);toast('창문에 불이 켜졌어요!')}
   catch(err){const MSG={taken:'방금 다른 이웃이 그 창문에 불을 켰어요. 다시 눌러 주세요.',bad:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',bad_word:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',no_link:'링크는 적을 수 없어요.',no_contact:'연락처나 이메일은 적을 수 없어요.',too_fast:'조금 뒤에 다시 적을 수 있어요.',too_many:'오늘은 소원을 충분히 적었어요. 내일 또 와 주세요.'};$('#err').textContent=MSG[err&&err.code]||'지금은 저장이 안 돼요. 잠시 뒤 다시 해 주세요.';if(err&&err.code==='taken')form.slot=firstEmpty()}
   finally{$('#go').disabled=false}});
 
 /* ---------- read popup ---------- */
 let popW=null,repArm=false;
-function openWin(g){const w=st.bySlot.get(g);if(!w){openSheet(g);return}popW=w;repArm=false;$('#popR').textContent='신고';$('#popR').disabled=st.reported.has(w.id);$('#popN').textContent=`${w.name||'익명의 이웃'}의 소원`;$('#popT').textContent=w.text;const d=new Date(w.created_at);$('#popD').textContent=isNaN(d)?'':`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}에 불을 켰어요`;previewWin($('#popc'),w,wallOf(g));$('#pop').hidden=false;$('#popX').focus()}
+function openWin(g){const w=st.bySlot.get(g);if(!w){openSheet(g);return}popW=w;repArm=false;$('#popR').textContent='신고';$('#popR').disabled=st.reported.has(w.id);$('#popN').textContent=`${w.name||'익명의 이웃'}의 소원`;$('#popT').textContent=w.text;const d=new Date(w.created_at);$('#popD').textContent=(isNaN(d)?'':`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}에 불을 켰어요`)+(st.mine.has(w.id)?' · 내가 켠 창문이에요':'');$('#popR').hidden=st.mine.has(w.id);previewWin($('#popc'),w,wallOf(g));$('#pop').hidden=false;$('#popX').focus()}
 $('#popX').addEventListener('click',()=>$('#pop').hidden=true);
 $('#popR').addEventListener('click',async()=>{if(!popW)return;if(!repArm){repArm=true;$('#popR').textContent='한 번 더 누르면 신고돼요';return}st.reported.add(popW.id);$('#popR').disabled=true;$('#popR').textContent='신고했어요';try{await store.report(popW.id)}catch(e){}});
 for(const id of['#pop','#sheet','#share'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true});
@@ -364,16 +366,21 @@ addEventListener('keydown',e=>{if(!$('#sheet').hidden||!$('#pop').hidden)return;
 
 /* ---------- start ---------- */
 document.body.style.backgroundImage=`url(${skyTile()})`;drawMoon();
-(async()=>{$('#demo').hidden=!!CFG.url;$('#pvs').hidden=!!CFG.url;try{st.wishes=await store.init()}catch(e){st.wishes=[];toast('마을을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.')}refresh();
+(async()=>{loadMine();$('#demo').hidden=!!CFG.url;$('#pvs').hidden=!!CFG.url;try{st.wishes=await store.init()}catch(e){st.wishes=[];toast('마을을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.')}refresh();
   const last=st.wishes.reduce((m,w)=>Math.max(m,w.slot),-1);requestAnimationFrame(()=>{if(last>3)goTo(last)});if(!seen())setTimeout(openIntro,last>3?700:300);
   store.subscribe(row=>{if(st.wishes.some(w=>w.id===row.id))return;st.wishes.push(row);refresh(new Set([row.id]))})})();
 $('#pvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;override=n<0?null:n;applyStage(true);const t=n>=150&&n<300?0:n>=50&&n<150?st.els[2].offsetLeft-(vill.clientWidth-st.els[2].clientWidth)/2:null;if(t!==null)vill.scrollTo({left:t,behavior:'smooth'})});
 document.fonts?.ready?.then(()=>drawEnt());
 /* ---------- recent ticker + random window ---------- */
-function ticker(newIds){const list=st.wishes.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,20);$('#tick').hidden=!list.length;if(!list.length)return;
+function ticker(newIds){const mine=st.wishes.filter(w=>st.mine.has(w.id));$('#mineB').hidden=!mine.length;$('#mineB').textContent=mine.length>1?`내 창문 (${mine.length})`:'내 창문';const list=st.wishes.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,20);$('#tick').hidden=!list.length;if(!list.length)return;
   const tr=$('#track');tr.innerHTML='';const make=(w,dup)=>{const b=document.createElement('button');b.type='button';if(dup){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}const n=document.createElement('b');n.textContent=w.name||'익명의 이웃';b.append(n,document.createTextNode(w.text));if(newIds&&newIds.has(w.id))b.classList.add('fresh');b.addEventListener('click',()=>{goTo(w.slot,true);setTimeout(()=>openWin(w.slot),500)});return b};
   const rounds=list.length<6?4:2;for(let r=0;r<rounds;r++)for(const w of list)tr.appendChild(make(w,r>0));tr.style.setProperty('--dur',Math.max(18,list.length*rounds*2.6)+'s');tr.style.animation='none';void tr.offsetWidth;tr.style.animation=''}
 $('#rand').addEventListener('click',()=>{const pool=st.wishes.filter(w=>!st.mine.has(w.id));const src=pool.length?pool:st.wishes;if(!src.length){toast('아직 켜진 창문이 없어요. 첫 불을 켜 주세요!');return}const w=src[Math.random()*src.length|0];goTo(w.slot,true);setTimeout(()=>openWin(w.slot),550)});
+
+function saveMine(){try{localStorage.setItem('village-mine',JSON.stringify([...st.mine]))}catch(e){}}
+function loadMine(){try{for(const id of JSON.parse(localStorage.getItem('village-mine')||'[]'))st.mine.add(id)}catch(e){}}
+let mineIdx=0;
+$('#mineB').addEventListener('click',()=>{const mine=st.wishes.filter(w=>st.mine.has(w.id)).sort((a,b)=>a.slot-b.slot);if(!mine.length)return;const w=mine[mineIdx++%mine.length];goTo(w.slot,true)});
 
 /* ---------- first visit guide ---------- */
 function seen(){try{return localStorage.getItem('village-seen')==='1'}catch(e){return false}}
