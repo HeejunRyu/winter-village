@@ -96,7 +96,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="tick" id="tick" hidden><button type="button" class="rand" id="rand">아무 창문 열기</button><button type="button" class="rand mineb" id="mineB" hidden>내 창문</button><div class="mq" id="mq" aria-label="최근에 켜진 소원"><div class="track" id="track"></div></div></div>
   <div><button class="arr" id="toL" type="button" aria-label="마을 왼쪽으로">◀</button><button class="pri" id="write" type="button">소원 적고 불 켜기</button><button class="arr" id="toR" type="button" aria-label="마을 오른쪽으로">▶</button><button class="arr" id="help" type="button" aria-label="마을 안내 다시 보기">?</button></div>
   <p class="demo" id="demo" hidden>미리보기 화면이에요. 예시 소원이 들어 있고, 내가 쓴 소원은 이 기기에만 저장돼요.</p>
-  <div class="pvs" id="pvs" hidden><span>장면 미리보기</span><button type="button" data-n="-1">지금</button><button type="button" data-n="50">50</button><button type="button" data-n="150">150</button><button type="button" data-n="300">300</button><button type="button" data-n="500">500</button></div>
+  <div class="pvs" id="pvs" hidden><span>장면 미리보기</span><button type="button" data-n="-1">지금</button><button type="button" data-n="30">30</button><button type="button" data-n="100">100</button><button type="button" data-n="200">200</button><button type="button" data-n="365">365</button></div>
 </nav>
 
 <style>
@@ -264,16 +264,16 @@ function refresh(newIds){st.bySlot=new Map(st.wishes.map(w=>[w.slot,w]));ensureS
   if(!newIds)st.els.forEach((_,i)=>touched.add(i));for(const i of touched){if(i===undefined)continue;st.dirty.add(i);if(st.els[i]._vis)render(i)}$('#cnt').textContent=st.wishes.length.toLocaleString('ko-KR');applyStage(!!newIds);ticker(newIds)}
 
 /* ---------- milestones ---------- */
-const STAGES=[[50,'광장 트리에 불이 켜져요','광장 트리에 불이 켜졌어요!'],[150,'마을 입구에 큰 눈사람이 생겨요','마을 입구에 큰 눈사람이 생겼어요!'],[300,'하늘에 오로라가 떠요','하늘에 오로라가 떴어요!'],[500,'불꽃놀이가 터져요','불꽃놀이가 시작됐어요!']];
+const STAGES=[[30,'광장 트리에 불이 켜져요','광장 트리에 불이 켜졌어요!'],[100,'마을 입구에 큰 눈사람이 생겨요','마을 입구에 큰 눈사람이 생겼어요!'],[200,'하늘에 오로라가 떠요','하늘에 오로라가 떴어요!'],[365,'불꽃놀이가 터져요','불꽃놀이가 시작됐어요!']];
 let shownStage=-1,override=null;
 function lightCount(){return override??st.wishes.length}
 function curStage(){const n=lightCount();return STAGES.filter(([v])=>n>=v).length}
 function applyStage(celebrate){const n=lightCount(),s=curStage(),prev=shownStage;$('#cnt').textContent=n.toLocaleString('ko-KR');
-  const nx=STAGES[s];if(nx){const lo=s?STAGES[s-1][0]:0;$('#gfill').style.width=Math.max(3,(n-lo)/(nx[0]-lo)*100)+'%';$('#gnext').textContent=`${nx[0]-n}개 더 켜지면 ${nx[1]}`}else{$('#gfill').style.width='100%';$('#gnext').textContent=`모든 장면이 열렸어요. 함께 ${STAGES[3][0]}개를 넘겼어요!`}
+  const nx=STAGES[s];if(nx){const lo=s?STAGES[s-1][0]:0;$('#gfill').style.width=Math.max(3,(n-lo)/(nx[0]-lo)*100)+'%';$('#gnext').textContent=`${nx[0]-n}개 더 켜지면 ${nx[1]}`}else{$('#gfill').style.width='100%';$('#gnext').textContent='모든 장면이 열렸어요. 내년 365일만큼의 불빛이 모였어요!'}
   drawEnt();if(s===prev)return;shownStage=s;
   st.els.forEach((el,i)=>{if(layout(i).type==='tree'){st.dirty.add(i);if(el._vis)render(i)}});
   $('#aur').hidden=s<3;if(s>=3)drawAurora();fireworks(s>=4);
-  if(celebrate&&prev>=0&&s>prev){const t=STAGES[s-1];$('#banT').textContent=t[2];$('#banS').textContent=`모두가 함께 ${t[0]}개의 불을 켰어요`;const b=$('#banner');b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(applyStage.t);applyStage.t=setTimeout(()=>b.hidden=true,4700)}}
+  if(celebrate&&prev>=0&&s>prev){const t=STAGES[s-1];$('#banT').textContent=t[2];$('#banS').textContent=s===4?'내년 365일, 하루에 하나씩 불빛이 모였어요':`모두가 함께 ${t[0]}개의 불을 켰어요`;const b=$('#banner');b.hidden=false;b.style.animation='none';void b.offsetWidth;b.style.animation='';clearTimeout(applyStage.t);applyStage.t=setTimeout(()=>b.hidden=true,4700)}}
 let entEl=null;
 function drawEnt(){if(!entEl){entEl=document.createElement('div');entEl.className='ent';entEl.appendChild(mk(200*K,SH*K));$('#row').prepend(entEl)}const c=entEl.firstChild,x=c.getContext('2d');x.setTransform(K,0,0,K,0,0);x.clearRect(0,0,200,SH);seed=606;
   const top=[[-6,GR-8],[60,GR-12],[130,GR-6],[206,GR-8]];fill(x,top.concat([[206,SH+4],[-6,SH+4]]),SNOW);line(x,top,'#9fb0c4',1.3);
@@ -369,7 +369,7 @@ document.body.style.backgroundImage=`url(${skyTile()})`;drawMoon();
 (async()=>{loadMine();$('#demo').hidden=!!CFG.url;$('#pvs').hidden=!!CFG.url;try{st.wishes=await store.init()}catch(e){st.wishes=[];toast('마을을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.')}refresh();
   const last=st.wishes.reduce((m,w)=>Math.max(m,w.slot),-1);requestAnimationFrame(()=>{if(last>3)goTo(last)});if(!seen())setTimeout(openIntro,last>3?700:300);
   store.subscribe(row=>{if(st.wishes.some(w=>w.id===row.id))return;st.wishes.push(row);refresh(new Set([row.id]))})})();
-$('#pvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;override=n<0?null:n;applyStage(true);const t=n>=150&&n<300?0:n>=50&&n<150?st.els[2].offsetLeft-(vill.clientWidth-st.els[2].clientWidth)/2:null;if(t!==null)vill.scrollTo({left:t,behavior:'smooth'})});
+$('#pvs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;override=n<0?null:n;applyStage(true);const t=n>=100&&n<200?0:n>=30&&n<100?st.els[2].offsetLeft-(vill.clientWidth-st.els[2].clientWidth)/2:null;if(t!==null)vill.scrollTo({left:t,behavior:'smooth'})});
 document.fonts?.ready?.then(()=>drawEnt());
 /* ---------- recent ticker + random window ---------- */
 function ticker(newIds){const mine=st.wishes.filter(w=>st.mine.has(w.id));$('#mineB').hidden=!mine.length;$('#mineB').textContent=mine.length>1?`내 창문 (${mine.length})`:'내 창문';const list=st.wishes.slice().sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))).slice(0,20);$('#tick').hidden=!list.length;if(!list.length)return;
