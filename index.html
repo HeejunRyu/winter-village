@@ -346,11 +346,28 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#intro').hidden){$('#
 
 /* ---------- share image ---------- */
 function wrap(x,t,mw){const out=[];let cur='';for(const ch of t){if(x.measureText(cur+ch).width>mw&&cur){const sp=cur.lastIndexOf(' ');if(sp>0&&ch!==' '){out.push(cur.slice(0,sp));cur=cur.slice(sp+1)+ch}else{out.push(cur);cur=ch.trim()}}else cur+=ch}if(cur.trim())out.push(cur.trim());return out}
-async function shareImg(w){const c=mk(1080,1920),x=c.getContext('2d');const img=new Image();img.src=skyTile();await img.decode().catch(()=>{});x.fillStyle=x.createPattern(img,'repeat')||SKY;x.fillRect(0,0,1080,1920);x.drawImage($('#moon'),760,120,220,220);
-  const pc=mk(900,560);previewWin(pc,w,wallOf(w.slot));x.save();x.translate(540,700);x.rotate(-.015);x.drawImage(pc,-450,-280);x.restore();
-  try{await Promise.all([document.fonts.load('80px "Bagel Fat One"',w.name+'의소원모두겨울마을'),document.fonts.load('60px Jua',w.text+'2027년에')])}catch(e){}
-  seed=3;shape(x,rectPts(90,1040,990,1600,10,3),PAPER,4);x.fillStyle=PEN;x.textAlign='center';x.font='72px "Bagel Fat One"';x.fillText(`${w.name||'익명의 이웃'}의 소원`,540,1150);x.font='64px Jua';const ls=wrap(x,w.text,780);ls.slice(0,4).forEach((l,i)=>x.fillText(l,540,1280+i*86-(ls.length-1)*30));
-  x.fillStyle=PAPER;x.font='56px "Bagel Fat One"';x.fillText('모두의 겨울 마을',540,1760);x.font='40px Jua';x.fillText('내년의 소원으로 창문에 불을 켰어요',540,1830);return new Promise(r=>c.toBlob(r,'image/png'))}
+const SITE='heejunryu.github.io/winter-village';
+async function shareImg(w){const c=mk(1080,1920),x=c.getContext('2d');
+  const sky=new Image();sky.src=skyTile();const sn=new Image();sn.src=snowTile();await Promise.all([sky.decode(),sn.decode()]).catch(()=>{});
+  x.fillStyle=x.createPattern(sky,'repeat')||SKY;x.fillRect(0,0,1080,1100);x.drawImage($('#moon'),820,330,160,160);
+  const nm=w.name||'익명의 이웃',mine=st.mine.has(w.id);
+  try{await Promise.all([document.fonts.load('80px "Bagel Fat One"',nm+'의 소원 창문 모두 겨울 마을 내'),document.fonts.load('60px Jua',w.text+'0123456789,개의 중 하나 모두의 겨울 마을에서 내 소원도 적어 보세요 '+SITE)])}catch(e){}
+  x.textAlign='center';x.fillStyle=PAPER;x.font='96px "Bagel Fat One"';x.fillText('모두의 겨울 마을',540,220);x.fillStyle='#ffd65a';x.font='46px Jua';x.fillText(`${st.wishes.length.toLocaleString('ko-KR')}개의 창문 중 하나`,540,295);
+  const[si,k]=slotOf[w.slot]||[0,0],Hs=500,Ws=Hs*SW/SH,We=Hs*200/SH,base=1080-Hs,sc=Hs/SH;
+  const tPos=We+si*Ws,left=Math.min(0,540-(tPos+Ws/2)),cx0=left+tPos;
+  if(entEl&&left+We>0)x.drawImage(entEl.firstChild,left,base,We,Hs);
+  for(let i=Math.max(0,si-3);;i++){const X=left+We+i*Ws;if(X>1080)break;if(X+Ws<0)continue;const L=layout(i),off=mk(SW*K,SH*K),b=gBase(i);drawSlot(off,i,L.win.map((_,q)=>st.bySlot.get(b+q)));x.drawImage(off,X,base,Ws,Hs)}
+  x.fillStyle=x.createPattern(sn,'repeat')||SNOW;x.fillRect(0,1076,1080,844);
+  const wd=layout(si).win[k];if(wd){const wx=cx0+wd.x*sc,wy=base+wd.y*sc,ww=wd.w*sc,wh=wd.h*sc,mx=wx+ww/2,my=wy+wh/2;
+    const g=x.createRadialGradient(mx,my,10,mx,my,130);g.addColorStop(0,'#ffd65a99');g.addColorStop(1,'#ffd65a00');x.fillStyle=g;x.fillRect(mx-130,my-130,260,260);
+    seed=88;line(x,circ(mx,my,ww*.95,wh*.9,30,.06),'#ffd65a',6,true);
+    const tag=mine?'내 창문':nm+'의 창문';x.font='34px "Bagel Fat One"';const tw=x.measureText(tag).width+40,ty=Math.max(330,wy-70);
+    shape(x,rectPts(mx-tw/2,ty-30,mx+tw/2,ty+26,4,1.5),PAPER,3);shape(x,[[mx-12,ty+26],[mx+12,ty+26],[mx,ty+44]],PAPER,2.4);x.fillStyle=PEN;x.fillText(tag,mx,ty+11)}
+  x.font='58px Jua';const ls=wrap(x,w.text,800).slice(0,4),ch=200+ls.length*80,cy=1130+(600-ch)/2;
+  seed=3;shape(x,rectPts(90,cy,990,cy+ch,10,3),PAPER,4);x.fillStyle=PEN;x.font='66px "Bagel Fat One"';x.fillText(`${nm}의 소원`,540,cy+105);
+  x.font='58px Jua';ls.forEach((l,i)=>x.fillText(l,540,cy+200+i*80));
+  x.fillStyle=PEN;x.font='40px Jua';x.fillText('모두의 겨울 마을에서 내 소원도 적어 보세요',540,1775);x.fillStyle=CR.red;x.font='40px "Bagel Fat One"';x.fillText(SITE,540,1845);
+  return new Promise(r=>c.toBlob(r,'image/png'))}
 let shUrl=null;
 $('#popS').addEventListener('click',async()=>{if(!popW)return;const blob=await shareImg(popW),name='겨울마을_소원.png';
   if(window.claude?.use){try{const dl=await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),1500))]);if(dl){await dl.save({filename:name,data:blob});toast('이미지를 저장했어요');return}}catch(e){if(e&&e.code==='declined')return}}
