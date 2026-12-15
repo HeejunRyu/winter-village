@@ -100,6 +100,7 @@ button:disabled{opacity:.45;cursor:default}
 .sw[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .wc{font-size:14px;color:var(--soft);justify-self:end;margin-top:-6px}
 .err{margin:0;color:var(--red);font-size:16px;min-height:1.2em}
+.note{margin:0;font-size:15px;line-height:1.45;color:var(--ink);background:#fff6d6;border:2px dashed #e0b93a;border-radius:12px 10px 14px 8px;padding:8px 12px}
 .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #popT{margin:0;font-size:24px;line-height:1.4;overflow-wrap:anywhere}
 #popD{margin:0;font-size:15px;color:var(--soft)}
@@ -112,10 +113,11 @@ button:disabled{opacity:.45;cursor:default}
   <label for="wish">소원 (40자까지)</label>
   <textarea id="wish" maxlength="40" rows="2" placeholder="예: 내년엔 꼭 혼자 여행 떠나기"></textarea>
   <span class="wc" id="wc">0 / 40</span>
-  <label for="nick">이름 (선택, 8자까지)</label>
+  <label for="nick">이름 (선택, 별명을 추천해요 · 8자까지)</label>
   <input id="nick" maxlength="8" placeholder="익명의 이웃" autocomplete="off">
   <fieldset><legend>불빛 색</legend><div class="opts" id="cols"></div></fieldset>
   <fieldset><legend>창가에 둘 것</legend><div class="opts" id="decos"></div></fieldset>
+  <p class="note">모두에게 공개되는 마을이에요. 실명·연락처·주소 같은 개인정보는 적지 말아 주세요.</p>
   <p class="err" id="err" role="alert"></p>
   <div class="acts"><button type="button" id="cancel">닫기</button><button class="pri" type="submit" id="go">불 켜기</button></div>
 </form></div>
@@ -264,7 +266,7 @@ const local={async init(){let mine=[];try{mine=JSON.parse(localStorage.getItem('
   async report(){},subscribe(){}};
 let sb=null;
 const remote={async init(){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});sb=window.supabase.createClient(CFG.url,CFG.key);const{data,error}=await sb.from('wishes').select('id,slot,text,name,color,deco,created_at').order('created_at',{ascending:true}).limit(10000);if(error)throw error;return data},
-  async add(w){const{data,error}=await sb.from('wishes').insert(w).select('id,slot,text,name,color,deco,created_at').single();if(error){const m=String(error.message||'');if(error.code==='23505')throw{code:'taken'};for(const k of['bad_word','no_link','too_fast','too_many'])if(m.includes(k))throw{code:k};throw{code:'net'}}return data},
+  async add(w){const{data,error}=await sb.from('wishes').insert(w).select('id,slot,text,name,color,deco,created_at').single();if(error){const m=String(error.message||'');if(error.code==='23505')throw{code:'taken'};for(const k of['bad_word','no_link','no_contact','too_fast','too_many'])if(m.includes(k))throw{code:k};throw{code:'net'}}return data},
   async report(id){await sb.rpc('report_wish',{wid:id})},
   subscribe(on){sb.channel('wishes').on('postgres_changes',{event:'INSERT',schema:'public',table:'wishes'},p=>on(p.new)).subscribe()}};
 const store=CFG.url?remote:local;
@@ -272,7 +274,8 @@ const store=CFG.url?remote:local;
 /* ---------- write sheet ---------- */
 const form={slot:null,color:0,deco:0};
 function norm(t){return t.toLowerCase().replace(/[\s\p{P}\p{S}0-9_]/gu,'')}
-function check(t){const s=t.trim();if(!s)return'소원을 한 줄 적어 주세요.';if(s.length>40)return'40자까지 적을 수 있어요.';const n=norm(s);if(BAD.some(b=>n.includes(b)))return'고운 말로 적어 주세요. 모두가 보는 마을이에요.';if(/https?:|www\.|\.com|\.kr|\.net/i.test(s))return'링크는 적을 수 없어요.';return''}
+function check(t){const s=t.trim();if(!s)return'소원을 한 줄 적어 주세요.';if(s.length>40)return'40자까지 적을 수 있어요.';const n=norm(s);if(BAD.some(b=>n.includes(b)))return'고운 말로 적어 주세요. 모두가 보는 마을이에요.';if(/https?:|www\.|\.com|\.kr|\.net/i.test(s))return'링크는 적을 수 없어요.';if(CONTACT(s))return'연락처나 이메일은 적을 수 없어요.';return''}
+function CONTACT(t){return /\d{2,4}[-.\s]?\d{3,4}[-.\s]?\d{4}/.test(t)||/[\w.+-]+@[\w-]+\.[\w.]+/.test(t)}
 function firstEmpty(){for(let g=0;g<st.total;g++)if(!st.bySlot.has(g))return g;return st.total}
 function wallOf(g){const s=slotOf[g];return s?layout(s[0]).wall:CR.blue}
 function drawPv(){previewWin($('#pv'),{color:form.color,deco:form.deco},wallOf(form.slot))}
@@ -284,10 +287,10 @@ for(const[id,key]of[['#cols','color'],['#decos','deco']])$(id).addEventListener(
 $('#wish').addEventListener('input',e=>{$('#wc').textContent=e.target.value.length+' / 40';$('#err').textContent=''});
 $('#cancel').addEventListener('click',closeSheet);
 function cool(){try{const t=+localStorage.getItem('village-last')||0;return Math.max(0,Math.ceil((t+30000-Date.now())/1000))}catch(e){return 0}}
-$('#form').addEventListener('submit',async e=>{e.preventDefault();const text=$('#wish').value.trim(),name=$('#nick').value.trim();const bad=check(text)||(name&&BAD.some(b=>norm(name).includes(b))?'이름도 고운 말로 적어 주세요.':'');if(bad){$('#err').textContent=bad;return}
+$('#form').addEventListener('submit',async e=>{e.preventDefault();const text=$('#wish').value.trim(),name=$('#nick').value.trim();const bad=check(text)||(name&&BAD.some(b=>norm(name).includes(b))?'이름도 고운 말로 적어 주세요.':'')||(name&&CONTACT(name)?'이름에는 연락처를 적을 수 없어요.':'');if(bad){$('#err').textContent=bad;return}
   $('#go').disabled=true;try{if(st.bySlot.has(form.slot))form.slot=firstEmpty();const row=await store.add({slot:form.slot,text,name:name.slice(0,8),color:form.color,deco:form.deco});try{localStorage.setItem('village-last',Date.now())}catch(_){}
     st.mine.add(row.id);if(!st.wishes.some(w=>w.id===row.id))st.wishes.push(row);refresh(new Set([row.id]));closeSheet();$('#wish').value='';$('#wc').textContent='0 / 40';goTo(row.slot,true);toast('창문에 불이 켜졌어요!')}
-  catch(err){const MSG={taken:'방금 다른 이웃이 그 창문에 불을 켰어요. 다시 눌러 주세요.',bad:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',bad_word:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',no_link:'링크는 적을 수 없어요.',too_fast:'조금 뒤에 다시 적을 수 있어요.',too_many:'오늘은 소원을 충분히 적었어요. 내일 또 와 주세요.'};$('#err').textContent=MSG[err&&err.code]||'지금은 저장이 안 돼요. 잠시 뒤 다시 해 주세요.';if(err&&err.code==='taken')form.slot=firstEmpty()}
+  catch(err){const MSG={taken:'방금 다른 이웃이 그 창문에 불을 켰어요. 다시 눌러 주세요.',bad:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',bad_word:'고운 말로 적어 주세요. 모두가 보는 마을이에요.',no_link:'링크는 적을 수 없어요.',no_contact:'연락처나 이메일은 적을 수 없어요.',too_fast:'조금 뒤에 다시 적을 수 있어요.',too_many:'오늘은 소원을 충분히 적었어요. 내일 또 와 주세요.'};$('#err').textContent=MSG[err&&err.code]||'지금은 저장이 안 돼요. 잠시 뒤 다시 해 주세요.';if(err&&err.code==='taken')form.slot=firstEmpty()}
   finally{$('#go').disabled=false}});
 
 /* ---------- read popup ---------- */
