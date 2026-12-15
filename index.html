@@ -72,11 +72,11 @@ button:disabled{opacity:.45;cursor:default}
 <canvas id="snow" aria-hidden="true"></canvas>
 
 <style>
-.bar{position:relative;z-index:4;display:grid;justify-items:center;gap:6px;padding:10px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));background:#eef3f8;color:var(--ink);border-top:3px solid var(--ink)}
+.bar{position:relative;z-index:4;display:grid;justify-items:center;gap:8px;padding:4px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));background:#eef3f8;color:var(--ink);margin-top:-2px}
 .bar div{display:flex;gap:10px;align-items:center}
 .bar .arr{width:48px;padding:0;font-size:20px}
 .demo{margin:0;font-size:14px;color:var(--soft);text-align:center}
-.tick{width:calc(100% + 2*max(4vw,16px));margin:-10px calc(-1*max(4vw,16px)) 4px;display:flex;align-items:center;gap:8px;background:#24345c;border-bottom:3px solid var(--ink);padding:6px 10px;color:var(--paper)}
+.tick{width:min(100%,920px);display:flex;align-items:center;gap:8px;background:#24345c;border:2.5px solid var(--ink);border-radius:20px 14px 22px 12px;padding:6px 8px;color:var(--paper);box-shadow:0 4px 0 #2a262433}
 .rand{flex:none;min-height:34px;font-size:15px;padding:0 12px;background:var(--yel);color:var(--ink)}
 .mineb{background:var(--paper)}
 .w.mine::after{content:"내 창문";position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:10px 8px 12px 6px;font-size:12px;line-height:1;padding:4px 7px;white-space:nowrap;pointer-events:none}
@@ -365,7 +365,10 @@ addEventListener('keydown',e=>{if(!$('#sheet').hidden||!$('#pop').hidden)return;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){size();addEventListener('resize',size);tickS();document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)tickS()})}}
 
 /* ---------- start ---------- */
+function snowTile(){seed=57;const c=mk(360,240),x=c.getContext('2d');x.fillStyle=SNOW;x.fillRect(0,0,360,240);x.lineCap='round';for(let i=0;i<700;i++){const X=rr(0,360),Y=rr(0,240),a=-.75+rr(-.2,.2),L=rr(8,20);x.strokeStyle=rnd()<.6?'#dfe7f1':'#f7f9fc';x.globalAlpha=rr(.4,.9);x.lineWidth=rr(1.5,3.5);x.beginPath();x.moveTo(X-Math.cos(a)*L,Y-Math.sin(a)*L);x.lineTo(X+Math.cos(a)*L,Y+Math.sin(a)*L);x.stroke()}
+  x.globalAlpha=.5;for(let k=0;k<6;k++){const X=40+k*55,Y=40+(k%2)*26+k*24;fill(x,circ(X,Y,5,8,14),'#c9d6e6',{gap:1.6,w:1.6});fill(x,circ(X+5,Y-12,2.6,3,10),'#c9d6e6',{gap:1.4,w:1.4})}x.globalAlpha=1;return c.toDataURL('image/png')}
 document.body.style.backgroundImage=`url(${skyTile()})`;drawMoon();
+document.querySelector('.bar').style.backgroundImage=`url(${snowTile()})`;
 (async()=>{loadMine();$('#demo').hidden=!!CFG.url;$('#pvs').hidden=!!CFG.url;try{st.wishes=await store.init()}catch(e){st.wishes=[];toast('마을을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.')}refresh();
   const last=st.wishes.reduce((m,w)=>Math.max(m,w.slot),-1);requestAnimationFrame(()=>{if(last>3)goTo(last)});if(!seen())setTimeout(openIntro,last>3?700:300);
   store.subscribe(row=>{if(st.wishes.some(w=>w.id===row.id))return;st.wishes.push(row);refresh(new Set([row.id]))})})();
